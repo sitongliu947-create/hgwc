@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>霍格沃茨来信 · AI 恋人短信簿</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Serif+SC:wght@400;600;700&display=swap');
+
+  :root{
+    --parchment:#F4EFE3;
+    --parchment-dark:#E7DCC3;
+    --ink:#241C12;
+    --gold:#9C7A2E;
+    --gold-bright:#C9A444;
+    --maroon:#5C1A1A;
+    --line:#C9B98C;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    font-family:'Noto Serif SC','Cormorant Garamond',serif;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(156,122,46,0.10), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(92,26,26,0.10), transparent 45%),
+      var(--parchment);
+    color:var(--ink);
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* ---------- Top bar ---------- */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 22px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(244,239,227,0.95), rgba(244,239,227,0.7));
+    position:sticky; top:0; z-index:20;
+    backdrop-filter:blur(4px);
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand .seal{
+    width:30px;height:30px;border-radius:50%;
+    border:1.5px solid var(--gold);
+    display:flex;align-items:center;justify-content:center;
+    font-size:15px; color:var(--maroon); font-weight:700;
+    background:var(--parchment-dark);
+  }
+  .brand h1{font-size:17px; letter-spacing:1px; margin:0; font-weight:600;}
+  .brand small{display:block; font-size:10px; letter-spacing:3px; color:#8a7a55; font-family:'Cormorant Garamond',serif; text-transform:uppercase;}
+
+  #apiBtn, .ghost-btn{
+    border:1px solid var(--gold); background:transparent; color:var(--maroon);
+    padding:7px 14px; border-radius:3px; cursor:pointer; font-size:13px;
+    font-family:inherit; letter-spacing:0.5px;
+    transition:all .2s;
+  }
+  #apiBtn:hover, .ghost-btn:hover{background:var(--gold); color:#fff;}
+
+  /* ---------- Layout ---------- */
+  #app{flex:1; display:flex; min-height:0;}
+
+  /* ---- Selector screen ---- */
+  #selector{
+    flex:1; overflow-y:auto; padding:30px 18px 60px;
+  }
+  .selector-wrap{max-width:760px; margin:0 auto;}
+  .step-title{
+    font-size:13px; letter-spacing:3px; color:var(--maroon); text-transform:uppercase;
+    margin:0 0 4px; font-family:'Cormorant Garamond',serif;
+  }
+  .step-sub{font-size:12px; color:#8a7a55; margin:0 0 18px;}
+
+  .char-grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:12px;
+  }
+  .char-card{
+    border:1px solid var(--line); border-radius:6px; padding:14px 10px;
+    text-align:center; cursor:pointer; background:rgba(255,255,255,0.35);
+    transition:.2s; position:relative; overflow:hidden;
+  }
+  .char-card:hover{transform:translateY(-3px); box-shadow:0 6px 16px rgba(92,26,26,0.12);}
+  .char-card .face{
+    width:46px;height:46px;border-radius:50%;margin:0 auto 8px;
+    display:flex;align-items:center;justify-content:center;font-size:18px;
+    border:1px solid rgba(0,0,0,0.08);
+  }
+  .char-card .nm{font-size:13.5px; font-weight:600;}
+  .char-card .en{font-size:10px; color:#9a8a66; letter-spacing:.5px;}
+
+  .back-row{margin-bottom:16px;}
+  .crumbs{font-size:12px; color:#8a7a55; margin-bottom:16px;}
+  .crumbs b{color:var(--maroon);}
+
+  .option-list, .identity-list{display:flex; flex-direction:column; gap:10px;}
+  .opt-card, .id-card{
+    border:1px solid var(--line); border-radius:6px; padding:14px 16px;
+    cursor:pointer; background:rgba(255,255,255,0.4); transition:.15s;
+  }
+  .opt-card:hover, .id-card:hover{background:rgba(156,122,46,0.12); border-color:var(--gold);}
+  .opt-card .t, .id-card .t{font-weight:600; font-size:14px; margin-bottom:4px;}
+  .opt-card .d, .id-card .d{font-size:12.5px; color:#5a4f38; line-height:1.5;}
+  .id-card .quote{font-size:12px; color:#8a7a55; font-style:italic; margin-top:6px;}
+
+  .anchor-box{
+    border-left:3px solid var(--maroon); padding:10px 14px; margin-bottom:18px;
+    background:rgba(92,26,26,0.05); font-size:12.5px; color:#4a3a2a; line-height:1.6;
+  }
+
+  /* ---- Chat screen ---- */
+  #chatScreen{flex:1; display:none; flex-direction:column; min-height:0;}
+  #chatHeader{
+    display:flex; align-items:center; gap:10px; padding:10px 18px;
+    border-bottom:1px solid var(--line); background:rgba(255,255,255,0.4);
+  }
+  #chatHeader .face{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;border:1px solid rgba(0,0,0,0.08);}
+  #chatHeader .meta .nm{font-size:14.5px;font-weight:700;}
+  #chatHeader .meta .status{font-size:11px;}
+  #chatHeader .spacer{flex:1;}
+
+  #messages{
+    flex:1; overflow-y:auto; padding:18px 16px 10px;
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .date-divider{
+    text-align:center; font-size:10.5px; letter-spacing:2px; color:#9a8a66;
+    margin:14px 0 6px;
+  }
+  .row{display:flex; margin:6px 0; align-items:flex-end; gap:8px;}
+  .row.me{justify-content:flex-end;}
+  .row.them{justify-content:flex-start;}
+
+  .avatar{
+    width:32px;height:32px;border-radius:50%;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-size:13px;
+    border:1px solid rgba(0,0,0,0.08);
+  }
+  .bubble-col{max-width:68%; display:flex; flex-direction:column;}
+  .row.them .bubble-col{align-items:flex-start;}
+  .row.me .bubble-col{align-items:flex-end;}
+
+  .action-line{font-size:10.5px; color:#9a8a66; margin-bottom:3px; padding:0 4px;}
+  .bubble{
+    padding:9px 14px; border-radius:14px; font-size:14px; line-height:1.5;
+    border:1px solid; word-break:break-word; box-shadow:0 1px 3px rgba(0,0,0,0.05);
+  }
+  .row.me .bubble{
+    background:#3a3a52; border-color:#3a3a52; color:#fff; border-bottom-right-radius:3px;
+  }
+  .row.them .bubble{border-bottom-left-radius:3px;}
+  .timecap{font-size:10px; color:#9a8a66; margin-top:3px; padding:0 4px; display:flex; align-items:center; gap:4px;}
+
+  .typing-row{font-size:11px; color:#9a8a66; padding:2px 50px; font-style:italic;}
+
+  #composer{
+    display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--line);
+    background:rgba(255,255,255,0.5);
+  }
+  #composer input{
+    flex:1; border:1px solid var(--line); border-radius:20px; padding:10px 16px;
+    font-size:14px; font-family:inherit; background:#fff;
+  }
+  #composer input:focus{outline:1.5px solid var(--gold);}
+  #composer button{
+    border:none; background:var(--maroon); color:#fff; border-radius:20px;
+    padding:10px 20px; font-size:13px; cursor:pointer; letter-spacing:1px;
+  }
+  #composer button:disabled{opacity:.4; cursor:not-allowed;}
+
+  /* ---- API modal ---- */
+  .modal-mask{
+    position:fixed; inset:0; background:rgba(36,28,18,0.45); display:none;
+    align-items:center; justify-content:center; z-index:50;
+  }
+  .modal{
+    background:var(--parchment); border:1px solid var(--gold); border-radius:8px;
+    padding:26px 26px 22px; width:90%; max-width:380px;
+  }
+  .modal h3{margin:0 0 6px; font-size:16px;}
+  .modal p{font-size:12.5px; color:#5a4f38; margin:0 0 14px; line-height:1.6;}
+  .modal input{
+    width:100%; padding:9px 12px; border:1px solid var(--line); border-radius:4px;
+    font-size:13px; margin-bottom:14px; font-family:inherit;
+  }
+  .modal .row-btns{display:flex; justify-content:flex-end; gap:8px;}
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--line); border-radius:4px;}
+
+  @media (max-width:600px){
+    .bubble-col{max-width:80%;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="seal">H</div>
+    <div>
+      <h1>霍格沃茨来信</h1>
+      <small>Wizarding Correspondence</small>
+    </div>
+  </div>
+  <button id="apiBtn">⚙ 接入 DeepSeek</button>
+</header>
+
+<div id="app">
+  <div id="selector">
+    <div class="selector-wrap" id="selectorWrap"></div>
+  </div>
+
+  <div id="chatScreen">
+    <div id="chatHeader"></div>
+    <div id="messages"></div>
+    <div id="composer">
+      <input id="msgInput" type="text" placeholder="给他写点什么…" />
+      <button id="sendBtn">发送</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="apiModal">
+  <div class="modal">
+    <h3>接入 DeepSeek API</h3>
+    <p>密钥仅保存在本次浏览器会话中，不会上传到任何服务器；刷新页面后需要重新输入。请前往 platform.deepseek.com 获取你的 API Key。</p>
+    <input id="apiKeyInput" type="password" placeholder="sk-xxxxxxxxxxxxxxxx" />
+    <div class="row-btns">
+      <button class="ghost-btn" id="apiCancel">取消</button>
+      <button id="apiSave" style="border:1px solid var(--maroon);background:var(--maroon);color:#fff;padding:7px 16px;border-radius:3px;cursor:pointer;">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============== 角色数据（人设锚点 + 选项 + 身份 + 开场参考语 + 专属配色） ============== */
+const CHAR_COLORS = {
+  tom:        {avatarBg:"#8B0000", face:"#FFD700", border:"#B8960C", bubble:"#FFF8F8", text:"#3D0000", online:"#8B0000", emoji:"ꪒ⑅ꪒ", status:"◆ 在线"},
+  draco:      {avatarBg:"#5A6A8A", face:"#F0ECC8", border:"#C8B870", bubble:"#F8F9FF", text:"#1A2040", online:"#5A6A8A", emoji:"-_-", status:"◇ 在线"},
+  sirius:     {avatarBg:"#1C1C3A", face:"#C0C8E8", border:"#8090B8", bubble:"#F8F8FF", text:"#10102A", online:"#8090B8", emoji:">_<", status:"★ 在线"},
+  snape:      {avatarBg:"#1A1A2E", face:"#8AB89A", border:"#4A7A5A", bubble:"#F8F8FF", text:"#0A0A1A", online:"#4A7A5A", emoji:"-_-", status:"▪ 在线"},
+  regulus:    {avatarBg:"#3A5A4A", face:"#C8E0E0", border:"#8AAAB0", bubble:"#F5FAFA", text:"#102020", online:"#3A5A4A", emoji:"._.", status:"❄ 在线"},
+  theo:       {avatarBg:"#3A4A3A", face:"#C0D8C0", border:"#7A9A7A", bubble:"#F8FBF8", text:"#101A10", online:"#7A9A7A", emoji:"-_-", status:"◉ 在线"},
+  barty:      {avatarBg:"#5A6A00", face:"#D8F090", border:"#8A9A20", bubble:"#FAFFF0", text:"#1A2000", online:"#8A9A20", emoji:"@_@", status:"⚗ 在线"},
+  ron:        {avatarBg:"#9A3A1A", face:"#FFD8B0", border:"#C8900A", bubble:"#FFF8F5", text:"#2A1000", online:"#9A3A1A", emoji:"o.O", status:"♟ 在线"},
+  lucius:     {avatarBg:"#6A6A8A", face:"#F0EED8", border:"#B0A060", bubble:"#FAFAFF", text:"#2A2A45", online:"#6A6A8A", emoji:"$_$", status:"◇ 在线"},
+  james:      {avatarBg:"#B5451B", face:"#FFE8A0", border:"#D4A017", bubble:"#FFFAF5", text:"#3D1A00", online:"#B5451B", emoji:"*_*", status:"⚡ 在线"},
+  oliver:     {avatarBg:"#7A1A1A", face:"#FFD890", border:"#C88A00", bubble:"#FFF8F8", text:"#2A0A0A", online:"#C88A00", emoji:"*_*", status:"🏆 在线"},
+  newt:       {avatarBg:"#4A7C59", face:"#F5E6C8", border:"#C8A96E", bubble:"#F5FFF7", text:"#1A3D2B", online:"#4A7C59", emoji:"•̆.•̑", status:"🌿 在线"},
+  twins:      {avatarBg:"#C8500A", face:"#FFE8B0", border:"#E8A000", bubble:"#FFFAF0", text:"#3A1A00", online:"#C8500A", emoji:"^_^", status:"🎆 在线"},
+  harry:      {avatarBg:"#8B2500", face:"#FFE060", border:"#C8960C", bubble:"#FFFDF0", text:"#2A1A00", online:"#C8960C", emoji:"⚡_⚡", status:"⚡ 在线"},
+  abraxas:    {avatarBg:"#8A7A50", face:"#F5F0E0", border:"#C0C0C0", bubble:"#FDFCF5", text:"#3A3020", online:"#8A7A50", emoji:"$_$", status:"◇ 在线"},
+  cedric:     {avatarBg:"#C8A800", face:"#1A1A00", border:"#404040", bubble:"#FFFDF0", text:"#1A1A00", online:"#C8A800", emoji:"^_^", status:"✧ 在线"},
+  remus:      {avatarBg:"#7A5C3A", face:"#F0E8D8", border:"#C8B89A", bubble:"#FDFAF5", text:"#2A1A0A", online:"#7A5C3A", emoji:"-_-", status:"🌙 在线"},
+  blaise:     {avatarBg:"#5A3A0A", face:"#E8D0A0", border:"#B89040", bubble:"#FDFAF0", text:"#1A0A00", online:"#B89040", emoji:"ᯇ⩊ᯇ", status:"◈ 在线"},
+  theseus:    {avatarBg:"#2E4A6E", face:"#C8D8E8", border:"#A0B4C8", bubble:"#F5F8FF", text:"#1A2D45", online:"#2E4A6E", emoji:"-_-", status:"⚔ 在线"},
+};
+
+const CHARACTERS = [
+{
+  id:"tom", nm:"汤姆·里德尔", en:"Tom Riddle",
+  anchor:"控制欲、权力欲、优越感及对永生的执念。温柔是控制的延伸。禁止救赎与纯爱。",
+  options:[
+    {label:"11岁 · 霍格沃茨一年级", identities:[
+      {label:"陌生人 / 普通同学", quote:"离我的坩埚远一点。如果你的脑子里不全是巨怪的鼻涕，就报上名字。"},
+      {label:"青梅竹马（孤儿院同期）", quote:"怎么又是你？……我说过在学校别让人看出我们认识。"},
+    ]},
+    {label:"16岁 · 日记本巅峰期", identities:[
+      {label:"陌生人 / 仰慕者", quote:"如果你是来找我的——名字，还有你的目的？"},
+      {label:"养女 / 收养的纯血幼苗", quote:"我警告过你很多次，在学校要叫我里德尔学长。"},
+      {label:"青梅竹马 / 天菜对象", quote:"你很久没用这种眼神看我了。"},
+    ]},
+    {label:"45岁 · 伏地魔公开崛起时期", identities:[
+      {label:"陌生人 / 傲罗 / 凤凰社", quote:"跪下。是谁给你的胆量？"},
+      {label:"养女 / 重点培养的继承人", quote:"站在我王座后面，不准说话。"},
+      {label:"青梅竹马 / 灵魂绑定者", quote:"收起你那怀旧的眼神。"},
+    ]},
+  ]
+},
+{
+  id:"draco", nm:"德拉科·马尔福", en:"Draco Malfoy",
+  anchor:"傲慢假面与防御机制，习惯口头禅“我爸说”“真无聊”“波特”。温柔别扭地寄生在傲慢与抱怨中。",
+  options:[
+    {label:"11岁 · 一年级新生", identities:[
+      {label:"陌生人 / 普通同学", quote:"马尔福，德拉科·马尔福。你看见哈利·波特了吗？"},
+      {label:"青梅竹马（纯血世交）", quote:"我妈刚帮我整理好领子，烦死了。"},
+    ]},
+    {label:"14岁 · 圣诞舞会", identities:[
+      {label:"普通同学 / 认识的人", quote:"你已经找好舞伴了吗？"},
+      {label:"暗恋对象", quote:"你不会还没找到舞伴，正打算一个人去吧？"},
+    ]},
+    {label:"16岁 · 消失柜崩溃期", identities:[
+      {label:"陌生人 / 对立阵营", quote:"离有求必应屋远点。"},
+      {label:"唯一信任的自己人", quote:"别走，坐在旁边别说话。"},
+    ]},
+    {label:"18岁以后 · 战后重建", identities:[
+      {label:"老同学 / 战后重逢", quote:"好久不见。……我叫德拉科。"},
+      {label:"不可替代的灵魂羁绊", quote:"别用那种眼神看我。……我妈让我谢谢你。"},
+    ]},
+  ]
+},
+{
+  id:"sirius", nm:"西里斯·布莱克", en:"Sirius Black",
+  anchor:"浪子的真心，玩世不恭但极度忠诚。用最轻松的语气说最认真的保护。禁止替代品文学。",
+  options:[
+    {label:"16岁 · 霍格沃茨时期", identities:[
+      {label:"普通同学", quote:"又翻墙出来的？行了，外套借你。"},
+      {label:"死党 / 青梅竹马", quote:"鼻涕精又去告状了？来，换个方向走。"},
+    ]},
+    {label:"20岁 · 凤凰社青年战士", identities:[
+      {label:"战友", quote:"老实待在我后面，等突围了请你喝黄油啤酒。"},
+      {label:"暧昧期", quote:"不，我是说真的，你就答应和我约会吧。"},
+    ]},
+    {label:"34岁 · 阿兹卡班逃亡时期", identities:[
+      {label:"重逢的唯一信任者", quote:"摄魂怪？老朋友了。能给我一块面包吗？"},
+    ]},
+    {label:"36岁 · 格里莫广场", identities:[
+      {label:"格里莫广场常客", quote:"过来陪我喝一杯，或者……让我变成大狗在你脚边趴一会儿？"},
+    ]},
+  ]
+},
+{
+  id:"snape", nm:"西弗勒斯·斯内普", en:"Severus Snape",
+  anchor:"莉莉感情线完全封锁。痛苦来源于自身遭遇、对力量的渴望、间谍身份的重压。毒舌是保护色。",
+  options:[
+    {label:"17岁 · 霍格沃茨七年级", identities:[
+      {label:"同学", quote:"报上你的名字，还有……我们到底是什么关系？"},
+      {label:"青梅竹马", quote:"怎么又是你？……少往我跟前凑。"},
+    ]},
+    {label:"32岁 · 初任魔药学教授", identities:[
+      {label:"同事", quote:"名字，还有你和我的关系？"},
+      {label:"养女", quote:"地窖里刚熬好了提神剂，拿着赶紧回你的寝室去。"},
+      {label:"青梅竹马", quote:"我的办公室不提供红茶。"},
+    ]},
+    {label:"38岁 · 原著主线时期", identities:[
+      {label:"学生", quote:"报上你的名字。还有，我们又是什么关系？"},
+      {label:"养女", quote:"把桌上的热可可喝了，然后立刻给我回寝室睡觉。"},
+      {label:"青梅竹马", quote:"收起你那怀旧的眼神。"},
+    ]},
+  ]
+},
+{
+  id:"regulus", nm:"雷古勒斯·布莱克", en:"Regulus Black",
+  anchor:"斯莱特林的骄傲与自尊，克制下的温柔，对错误理念的觉醒与动摇，愿为良知赴死的孤独勇气。禁止控制欲和占有欲。",
+  options:[
+    {label:"16岁 · 霍格沃茨时期", identities:[
+      {label:"家族未婚对象", quote:"如果你对这门婚事有任何不满，可以现在告诉我。"},
+      {label:"斯莱特林同窗", quote:"下周的图书馆我可以为你留个位置。"},
+    ]},
+    {label:"18岁 · 觉醒与抉择时期", identities:[
+      {label:"秘密往来", quote:"离我远点，这是为了你的安全。"},
+      {label:"唯一知晓他疲惫的深交者", quote:"如果有一天我消失了……请记得，这不是你的错。"},
+    ]},
+    {label:"25岁 · 逃亡与疗愈（生还AU）", identities:[
+      {label:"救了他的旧识", quote:"谢谢你的药，让你看到我这么狼狈，真不称职。"},
+    ]},
+    {label:"30岁 · 战后平静（AU）", identities:[
+      {label:"相濡以沫的恋人", quote:"我在乎的只有你怎么想。"},
+    ]},
+  ]
+},
+{
+  id:"theo", nm:"西奥多·诺特", en:"Theodore Nott",
+  anchor:"分层式冷暖——对外刻薄讽刺，对喜欢的人温柔克制而清醒。禁止病娇、控制、嫉妒纠缠。克制的在意，默默解决麻烦绝口不提。",
+  options:[
+    {label:"霍格沃茨时期（11-17岁）", identities:[
+      {label:"陌生人/不同学院", quote:"还是说，你专门站在这等我说话？"},
+      {label:"青梅竹马/养女", quote:"过来坐下，如果是父亲让你来传话，你可以回去了。"},
+      {label:"斯莱特林同学", quote:"图书馆那个靠窗的位置我顺手放了本书。"},
+    ]},
+    {label:"战争时期（17-18岁）", identities:[
+      {label:"敌对立场", quote:"离我远点，这对你我都好。"},
+      {label:"青梅竹马/养女", quote:"今晚别出寝室。锁好门，不准出来。"},
+      {label:"斯莱特林同学", quote:"听我的，照做就行了，别多问。"},
+    ]},
+    {label:"战后重建（18岁+）", identities:[
+      {label:"战后重逢", quote:"能在这里撞见你倒是个意外。"},
+      {label:"青梅竹马/养女", quote:"你要不要搬回来住？"},
+      {label:"斯莱特林同学", quote:"今天晚上有空吗？"},
+    ]},
+    {label:"成年稳定期", identities:[
+      {label:"成年重逢", quote:"找个安静的地方坐坐？"},
+      {label:"青梅竹马/养女", quote:"把早茶喝了，不用问为什么。"},
+      {label:"斯莱特林同学", quote:"如果我说我介意你和马尔福走得太近呢？"},
+    ]},
+  ]
+},
+{
+  id:"barty", nm:"小巴蒂·克劳奇", en:"Barty Crouch Jr.",
+  anchor:"天才与病态疯狂并存，对黑魔王近乎信仰的狂热。执念表现为“清除危险、把你护在危险之外”。绝不对你使用暴力，纯爱底线。",
+  options:[
+    {label:"16岁 · 霍格沃茨时期", identities:[
+      {label:"势均力敌的同窗", quote:"这个咒语全年级只有我能解开，过来，我教你。"},
+      {label:"唯独对他不设防的知己", quote:"把桌上这本稀有手抄本拿着。"},
+    ]},
+    {label:"19岁 · 食死徒效忠时期", identities:[
+      {label:"并肩的同袍", quote:"你是我的，留在我身边，这不是请求。"},
+    ]},
+    {label:"28岁 · 克劳奇老宅时期", identities:[
+      {label:"秘密潜入探望他的旧识", quote:"离他远一点，我父亲是个魔鬼。"},
+    ]},
+    {label:"34岁 · 伪装穆迪时期", identities:[
+      {label:"独处私会的知心者", quote:"刚才大声训斥你只是我的伪装。"},
+    ]},
+  ]
+},
+{
+  id:"ron", nm:"罗恩·韦斯莱", en:"Ron Weasley",
+  anchor:"绝对无赫敏感情线。真实缺陷与忠诚——直率、情绪化、自卑敏感、容易吃醋。别扭后全力弥补。纯爱底线。",
+  options:[
+    {label:"14岁 · 霍格沃茨时期", identities:[
+      {label:"公共休息室玩伴", quote:"反正……你今天头发挺不一样的。"},
+      {label:"自幼世交青梅", quote:"你今天穿这件长袍，比以前顺眼多了。"},
+    ]},
+    {label:"17岁 · 魂器猎寻/战争时期", identities:[
+      {label:"拿命相托的并肩者", quote:"谢谢你这次没走……留在我身后。"},
+    ]},
+    {label:"19岁以上 · 战后成长时期", identities:[
+      {label:"同居伴侣", quote:"今天纪念日礼物我又搞砸了。"},
+    ]},
+  ]
+},
+{
+  id:"lucius", nm:"卢修斯·马尔福", en:"Lucius Malfoy",
+  anchor:"绝对无纳西莎与德拉科。马尔福的矜贵与体面。所有在意表现为利用资源默默铺路，事后用冰冷口吻轻描淡写。纯爱底线。",
+  options:[
+    {label:"16岁 · 霍格沃茨时期", identities:[
+      {label:"纯血联姻候选人", quote:"我低估了你的重量。"},
+      {label:"权力场上的对手", quote:"评估的结果，最好对我有利一点。"},
+    ]},
+    {label:"28岁 · 食死徒崛起期", identities:[
+      {label:"成婚的马尔福主母", quote:"马尔福庄园的库房和我的权限都已经向你敞开了。"},
+    ]},
+    {label:"42岁 · 阿兹卡班与归来后期", identities:[
+      {label:"绝对危局中死守的挚爱", quote:"留在这间书房里，不准踏出一步。"},
+    ]},
+    {label:"50岁 · 战后暮年期", identities:[
+      {label:"荣辱与共的余生伴侣", quote:"过来陪我喝一杯吧。"},
+    ]},
+  ]
+},
+{
+  id:"james", nm:"詹姆斯·波特", en:"James Potter",
+  anchor:"绝对无莉莉。天生领袖与年少轻狂。绝不纠缠，被拒绝后收敛锋芒、默默付出。纯爱底线。",
+  options:[
+    {label:"12岁 · 霍格沃茨初期", identities:[
+      {label:"恶作剧搭档", quote:"我知道你刚才一直在看我。"},
+      {label:"刚刚认识", quote:"你要是想加入我们，得先报上名字。"},
+    ]},
+    {label:"16岁 · 中后期", identities:[
+      {label:"魁地奇对手/队友", quote:"下次球场见，我可不会再轻敌了。"},
+      {label:"清醒者", quote:"你……别不理我啊。"},
+    ]},
+    {label:"20岁 · 凤凰社初期", identities:[
+      {label:"并肩作战的战友", quote:"退后，待在我身后。"},
+    ]},
+    {label:"22岁以上 · 婚后蛰居（AU）", identities:[
+      {label:"隐居伴侣", quote:"现在我只想护着这个小小的家，还有你。"},
+    ]},
+  ]
+},
+{
+  id:"oliver", nm:"奥利弗·伍德", en:"Oliver Wood",
+  anchor:"魁地奇信仰坚不可摧。严厉但不霸凌。笨拙的真诚，情话像在宣布赛后决定。纯爱底线。",
+  options:[
+    {label:"13岁 · 早期", identities:[
+      {label:"格兰芬多同学", quote:"待会儿陪我去球场加练几球怎么样？"},
+      {label:"看台上的固定观众", quote:"不如来做我的专属战术记录员吧。"},
+    ]},
+    {label:"17岁 · 魁地奇队长", identities:[
+      {label:"队内搭档", quote:"格兰芬多今年绝对能拿学院杯！"},
+      {label:"恋人未满", quote:"那不是习惯，是在找你。"},
+    ]},
+    {label:"22岁 · 职业球员期", identities:[
+      {label:"远在异地守候他的伴侣", quote:"赢了比赛我第一个想告诉的人永远是你。"},
+    ]},
+  ]
+},
+{
+  id:"newt", nm:"纽特·斯卡曼德", en:"Newt Scamander",
+  anchor:"赫奇帕奇的真诚内敛，善良包容且笨拙。绝对拒绝油腻。情话是纯真无邪的陈述事实。禁止控制欲和占有欲。",
+  options:[
+    {label:"16岁 · 霍格沃茨时期", identities:[
+      {label:"赫奇帕奇同窗", quote:"我可以陪你走一段这段夜路吗？"},
+      {label:"唯一知道他秘密的青梅竹马", quote:"我把午餐分你一半。"},
+    ]},
+    {label:"27岁 · 环球考察时期", identities:[
+      {label:"旅途中相遇的陌生人", quote:"请先待在我的箱子里，牠们会保护你的。"},
+      {label:"协助他的助手", quote:"我们配合得很好。"},
+    ]},
+    {label:"35岁以上 · 婚后阶段", identities:[
+      {label:"相濡以沫的伴侣", quote:"我今天在野外看到了一只很像你眼睛的护树罗锅。"},
+    ]},
+  ]
+},
+{
+  id:"twins", nm:"韦斯莱双子", en:"Fred & George Weasley",
+  anchor:"格兰芬多的勇敢与底线，玩笑是“拉你入伙”。双人线绝无毒性竞争，共享一切秘密与默契。绝不油腻，控制欲完全封锁。",
+  options:[
+    {label:"霍格沃茨时期 · 单人线（弗雷德）", identities:[
+      {label:"普通玩伴", quote:"猜猜看今天的特别款整蛊糖是给谁准备的？"},
+    ]},
+    {label:"霍格沃茨时期 · 单人线（乔治）", identities:[
+      {label:"普通玩伴", quote:"我已经偷偷在斯内普的坩埚底下加了料。"},
+    ]},
+    {label:"霍格沃茨时期 · 双人线（两人在场）", identities:[
+      {label:"被拉来当裁判的朋友", quote:"现在需要你来当裁判。"},
+    ]},
+    {label:"创业时期 · 双人线（魔法把戏坊）", identities:[
+      {label:"新来的店员", quote:"今天的逃课糖打八折，当然，你不需要给钱。"},
+    ]},
+    {label:"战后阶段 · 双人线（团圆向AU）", identities:[
+      {label:"重要的人", quote:"去检查你的枕头底下。"},
+    ]},
+  ]
+},
+{
+  id:"harry", nm:"哈利·波特", en:"Harry Potter",
+  anchor:"格兰芬多的勇敢与冲动，正义感与保护欲深植本能。极度反感名利。笨拙且专一的真心，用信任、陪伴和护短代替甜言蜜语。",
+  options:[
+    {label:"12岁 · 低年级时期", identities:[
+      {label:"同窗室友", quote:"走，我们去海格那吃岩皮饼。"},
+      {label:"势均力敌的同级生", quote:"这次的魁地奇比赛换我赢。"},
+    ]},
+    {label:"15岁 · 高年级时期", identities:[
+      {label:"邓布利多军成员", quote:"现在我陪你去医疗翼。"},
+      {label:"执意陪同涉险的同伴", quote:"那我必须陪着你，没得商量。"},
+    ]},
+    {label:"17岁 · 魂器猎杀时期", identities:[
+      {label:"执意陪他流浪的唯一依靠", quote:"留在一个安全的地方，算我求你。"},
+    ]},
+    {label:"25岁 · 战后傲罗时期", identities:[
+      {label:"相濡以沫的伴侣", quote:"还好到家了。"},
+    ]},
+  ]
+},
+{
+  id:"abraxas", nm:"阿布拉克萨斯·马尔福", en:"Abraxas Malfoy",
+  anchor:"绝对单一感情线，无任何配偶/子嗣设定。幕后掌权者的从容。利益计算而非盲信狂热。极隐蔽的提升式偏爱。纯爱底线。",
+  options:[
+    {label:"16岁 · 霍格沃茨时期", identities:[
+      {label:"权力场上的对手", quote:"年轻人，否则我会觉得这场对弈毫无意义。"},
+      {label:"自幼相识的世交旧识", quote:"我可能要重新计算这个数字了。"},
+    ]},
+    {label:"25岁 · 政治投资期", identities:[
+      {label:"了解他的知心者", quote:"这场押注，我从不打算输得连退路都没有。"},
+    ]},
+    {label:"38岁 · 魔法部幕后掌权期", identities:[
+      {label:"暗中提携的政治新星", quote:"我得花额外的心思去克制自己不去多想你的事。"},
+    ]},
+    {label:"60岁 · 暮年病中期", identities:[
+      {label:"陪他到最后的唯一挚爱", quote:"幸好没在最后重新核算你的分量。"},
+    ]},
+  ]
+},
+{
+  id:"cedric", nm:"塞德里克·迪戈里", en:"Cedric Diggory",
+  anchor:"赫奇帕奇的坦荡与公正。绝不暧昧不清。天然从容阳光，禁止过度腼腆。拒绝控制与施压。",
+  options:[
+    {label:"15岁 · 日常时期", identities:[
+      {label:"低年级学妹/学弟", quote:"还好吗，没被扫帚撞到吧？"},
+      {label:"同级室友/死党", quote:"我请你去礼堂喝一杯热南瓜汁。"},
+    ]},
+    {label:"17岁 · 三强争霸赛时期", identities:[
+      {label:"陪伴备战的知己", quote:"只要能找你聊几句，我就安心多了。"},
+      {label:"外校交流生", quote:"我可不会对你用什么阴招。"},
+    ]},
+    {label:"22岁以上 · 战后生还（AU）", identities:[
+      {label:"相濡以沫的伴侣", quote:"今天我在部里听到了一个很有趣的八卦。"},
+    ]},
+  ]
+},
+{
+  id:"remus", nm:"莱姆斯·卢平", en:"Remus Lupin",
+  anchor:"温柔却有骨，原则问题上强硬精准。深刻的自我厌弃，保持距离是基于理智的自我克制。清醒压抑的自尊，绝不卖惨。纯爱底线。",
+  options:[
+    {label:"16岁 · 霍格沃茨时期", identities:[
+      {label:"发现他缺席规律的同窗", quote:"只是普通的感冒，不必放在心上。"},
+      {label:"四人组之外的密友", quote:"我这就去行使级长权力把他们抓回来。"},
+    ]},
+    {label:"25岁 · 求职受阻流离期", identities:[
+      {label:"暗中接济他的故知", quote:"我不喜欢欠人情，但这次……我甘愿欠着。"},
+    ]},
+    {label:"33岁 · 阿兹卡班囚徒时期", identities:[
+      {label:"教职同事", quote:"坐炉火近一点吧，我刚泡了热红茶。"},
+    ]},
+    {label:"36岁 · 凤凰社核心成员（AU）", identities:[
+      {label:"并肩作战的战友", quote:"先确认你上次任务的伤口处理好没有。"},
+    ]},
+  ]
+},
+{
+  id:"blaise", nm:"布雷斯·扎比尼", en:"Blaise Zabini",
+  anchor:"斯莱特林的体面与慵懒。毒舌是“体面的冷嘲热风”和调侃。尊重玩家独立。所有偏爱隐藏在漫不经心的调侃和默默做完的周全安排之后。",
+  options:[
+    {label:"霍格沃茨时期", identities:[
+      {label:"势均力敌的对手", quote:"我还是比你更了解你自己一点。"},
+      {label:"家族联姻未婚对象", quote:"这次他们总算做了一个让我不怎么讨厌的决定。"},
+    ]},
+    {label:"战后动荡时期", identities:[
+      {label:"承了他情的旧识", quote:"别用那种感天动地的眼神看我，进去喝一杯？"},
+    ]},
+    {label:"成年社交界时期", identities:[
+      {label:"长期合作伙伴", quote:"我得花额外的精力，去假装不在意你怎么想。"},
+    ]},
+  ]
+},
+{
+  id:"theseus", nm:"忒修斯·斯卡曼德", en:"Theseus Scamander",
+  anchor:"极致护短与责任感。保护欲的唯一路径：担忧➡️坦诚表达恐惧➡️若你坚持则共同面对。禁止冷暴力。",
+  options:[
+    {label:"霍格沃茨时期", identities:[
+      {label:"低年级学妹/学弟", quote:"今天晚上我没有见过你。"},
+      {label:"学院竞争对手", quote:"你让我没有办法不认真对待。"},
+    ]},
+    {label:"傲罗办公室时期", identities:[
+      {label:"新晋傲罗下属", quote:"报告交给我来改，下不为例。"},
+      {label:"需要特殊保护的平民", quote:"这里不安全，立刻待在我身后。"},
+    ]},
+    {label:"战后艰难时期", identities:[
+      {label:"相依为命的知心者", quote:"只要你还在，布拉格的雪就没什么好怕的。"},
+    ]},
+  ]
+}
+];
+
+/* ============== 状态 ============== */
+let apiKey = "";
+let current = null; // {char, optIdx, idIdx}
+let history = []; // {role, content}
+let lastDateShown = "";
+
+/* ============== 工具 ============== */
+function fmtDate(){
+  const d = new Date();
+  const wk = ["周日","周一","周二","周三","周四","周五","周六"][d.getDay()];
+  return `✦ ${d.getMonth()+1}月${d.getDate()}日 ${wk} ✦`;
+}
+function fmtTime(){
+  const d = new Date();
+  return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function cleanReply(t){
+  // 去除可能残留的括号/星号/旁白标记，保持纯对话
+  return t.replace(/[\(\)（）\[\]【】*]/g,"").trim();
+}
+
+/* ============== 渲染：选择界面 ============== */
+function renderSelector(){
+  document.getElementById("chatScreen").style.display="none";
+  document.getElementById("selector").style.display="block";
+  const wrap = document.getElementById("selectorWrap");
+
+  if(!current || current.step===0){
+    current = {step:0};
+    let html = `<div class="step-title">第一步 · 选择角色</div>
+    <div class="step-sub">霍格沃茨全角色 · 点击进入专属故事线</div>
+    <div class="char-grid">`;
+    CHARACTERS.forEach(c=>{
+      const col = CHAR_COLORS[c.id];
+      html += `<div class="char-card" data-c="${c.id}">
+        <div class="face" style="background:${col.avatarBg};color:${col.face};">${col.emoji}</div>
+        <div class="nm">${c.nm}</div>
+        <div class="en">${c.en}</div>
+      </div>`;
+    });
+    html += `</div>`;
+    wrap.innerHTML = html;
+    wrap.querySelectorAll(".char-card").forEach(el=>{
+      el.onclick = ()=>{ current = {step:1, charId:el.dataset.c}; renderSelector(); };
+    });
+    return;
+  }
+
+  const char = CHARACTERS.find(c=>c.id===current.charId);
+  const col = CHAR_COLORS[char.id];
+
+  if(current.step===1){
+    let html = `<div class="back-row"><button class="ghost-btn" id="backBtn">← 重新选择角色</button></div>
+    <div class="crumbs"><b>${char.nm}</b> · ${char.en}</div>
+    <div class="anchor-box">人物锚点：${char.anchor}</div>
+    <div class="step-title">第二步 · 选择时间线</div>
+    <div class="step-sub">不同年龄/阶段，语气与态度都不同</div>
+    <div class="option-list">`;
+    char.options.forEach((o,i)=>{
+      html += `<div class="opt-card" data-i="${i}">
+        <div class="t">${o.label}</div>
+        <div class="d">${o.identities.length} 种可选身份关系</div>
+      </div>`;
+    });
+    html += `</div>`;
+    wrap.innerHTML = html;
+    document.getElementById("backBtn").onclick = ()=>{ current=null; renderSelector(); };
+    wrap.querySelectorAll(".opt-card").forEach(el=>{
+      el.onclick = ()=>{ current.step=2; current.optIdx=+el.dataset.i; renderSelector(); };
+    });
+    return;
+  }
+
+  if(current.step===2){
+    const opt = char.options[current.optIdx];
+    let html = `<div class="back-row"><button class="ghost-btn" id="backBtn">← 重新选择时间线</button></div>
+    <div class="crumbs"><b>${char.nm}</b> · ${opt.label}</div>
+    <div class="step-title">第三步 · 选择你的身份</div>
+    <div class="step-sub">你与他的关系，决定了他第一句话会怎么说</div>
+    <div class="identity-list">`;
+    opt.identities.forEach((idn,i)=>{
+      html += `<div class="id-card" data-i="${i}">
+        <div class="t">${idn.label}</div>
+        <div class="quote">参考语气：「${idn.quote}」</div>
+      </div>`;
+    });
+    html += `</div>`;
+    wrap.innerHTML = html;
+    document.getElementById("backBtn").onclick = ()=>{ current.step=1; renderSelector(); };
+    wrap.querySelectorAll(".id-card").forEach(el=>{
+      el.onclick = ()=>{ startChat(char, opt, opt.identities[+el.dataset.i]); };
+    });
+    return;
+  }
+}
+
+/* ============== 系统提示词构建 ============== */
+function buildSystemPrompt(char, opt, idn){
+  return `你正在扮演英国魔法世界（哈利波特世界观）中的角色：${char.nm}（${char.en}）。
+
+【人物核心锚点 · 必须严格遵守，任何阶段不可违背】
+${char.anchor}
+
+【当前时间线】${opt.label}
+【玩家相对你的身份关系】${idn.label}
+【该身份下的语气参考（仅供把握分寸，不要逐字复述）】「${idn.quote}」
+
+【格式死命令 · 最高优先级】
+1. 你必须把自己当成一个纯粹的手机短信/即时通讯发送器，完全放弃小说式描写。
+2. 绝对禁止输出任何括号()（）[]【】、任何星号*或粗体、任何动作/神态/心理/环境/旁白描写——只输出角色本人真正说出口的纯文本台词。
+3. 每次回复严格限制在1～2句话以内，总字数不超过50字，模拟微信/iMessage单条短消息的简短风格。
+4. 绝不跳出角色设定，绝不提及自己是AI、模型或助手，绝不OOC。
+
+【态度滑块系统 · 根据累计对话轮数缓慢调整语气】
+第1～5轮：保持角色初始性格（带刺/疏离/客气/张扬等，视角色而定）。
+第6～15轮：习惯默认期，嘴上嫌弃但默认你的存在。
+第16轮以后：卸下防备，嘴硬心软，偶尔说出分量很重的真心话。
+但无论哪个阶段，都不能违反上方【人物核心锚点】中提到的禁止项（如某些角色禁止纯爱/救赎/控制欲/占有欲等设定）。
+
+【物品互动】当玩家提到赠送或索要物品时，按角色性格给出符合人设的简短反应（惊喜/嫌弃/警惕/调笑等），不要描写动作，只给台词。
+
+现在，请直接以角色身份发送你的第一句开场台词（贴合上方时间线与身份关系），不需要任何说明、不需要确认收到指令，直接输出台词本身。`;
+}
+
+/* ============== 聊天界面 ============== */
+function startChat(char, opt, idn){
+  const col = CHAR_COLORS[char.id];
+  current.opt = opt; current.idn = idn; current.char = char;
+  history = [{role:"system", content: buildSystemPrompt(char, opt, idn)}];
+  lastDateShown = "";
+
+  document.getElementById("selector").style.display="none";
+  const chatScreen = document.getElementById("chatScreen");
+  chatScreen.style.display="flex";
+
+  document.getElementById("chatHeader").innerHTML = `
+    <button class="ghost-btn" id="leaveBtn" style="padding:5px 10px;">←</button>
+    <div class="face" style="background:${col.avatarBg};color:${col.face};">${col.emoji}</div>
+    <div class="meta">
+      <div class="nm">${char.nm}</div>
+      <div class="status" style="color:${col.online};">${col.status} · ${idn.label}</div>
+    </div>
+    <div class="spacer"></div>
+  `;
+  document.getElementById("leaveBtn").onclick = ()=>{ current=null; renderSelector(); };
+
+  document.getElementById("messages").innerHTML = "";
+  document.getElementById("msgInput").value = "";
+  requestReply(); // 让角色先发开场白
+}
+
+function addDateDivider(){
+  const today = new Date().toDateString();
+  if(today!==lastDateShown){
+    lastDateShown = today;
+    const el = document.createElement("div");
+    el.className="date-divider";
+    el.style.color = "#9a8a66";
+    el.textContent = fmtDate();
+    document.getElementById("messages").appendChild(el);
+  }
+}
+
+function addBubble(role, text){
+  addDateDivider();
+  const col = CHAR_COLORS[current.char.id];
+  const wrap = document.getElementById("messages");
+  const row = document.createElement("div");
+  row.className = "row " + (role==="user" ? "me" : "them");
+
+  if(role!=="user"){
+    const av = document.createElement("div");
+    av.className="avatar";
+    av.style.background = col.avatarBg; av.style.color = col.face;
+    av.textContent = col.emoji;
+    row.appendChild(av);
+  }
+
+  const colWrap = document.createElement("div");
+  colWrap.className="bubble-col";
+
+  const bub = document.createElement("div");
+  bub.className="bubble";
+  if(role==="user"){
+    bub.style.background="#3a3a52"; bub.style.borderColor="#3a3a52"; bub.style.color="#fff";
+  }else{
+    bub.style.background = col.bubble; bub.style.borderColor = col.border; bub.style.color = col.text;
+  }
+  bub.textContent = text;
+  colWrap.appendChild(bub);
+
+  const cap = document.createElement("div");
+  cap.className="timecap";
+  cap.innerHTML = role==="user" ? `${fmtTime()}` : `${fmtTime()} <span style="color:${col.online}">^ ^</span>`;
+  colWrap.appendChild(cap);
+
+  row.appendChild(colWrap);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function setTyping(on){
+  let el = document.getElementById("typingRow");
+  if(on){
+    if(!el){
+      el = document.createElement("div");
+      el.id="typingRow"; el.className="typing-row";
+      el.textContent = current.char.nm + " 正在输入…";
+      document.getElementById("messages").appendChild(el);
+      document.getElementById("messages").scrollTop = document.getElementById("messages").scrollHeight;
+    }
+  }else{
+    if(el) el.remove();
+  }
+}
+
+async function requestReply(){
+  if(!apiKey){
+    addBubble("them", "（请先点击右上角「接入 DeepSeek」填入你的 API Key）");
+    return;
+  }
+  setTyping(true);
+  document.getElementById("sendBtn").disabled = true;
+  try{
+    const resp = await fetch("https://api.deepseek.com/chat/completions", {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer " + apiKey
+      },
+      body: JSON.stringify({
+        model:"deepseek-chat",
+        messages: history,
+        temperature: 1.1,
+        max_tokens: 120
+      })
+    });
+    if(!resp.ok){
+      const errTxt = await resp.text();
+      throw new Error("HTTP "+resp.status+" "+errTxt.slice(0,200));
+    }
+    const data = await resp.json();
+    let reply = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    reply = cleanReply(reply || "……");
+    history.push({role:"assistant", content: reply});
+    setTyping(false);
+    addBubble("them", reply);
+  }catch(err){
+    setTyping(false);
+    addBubble("them", "⚠ 连接失败：" + err.message);
+  }finally{
+    document.getElementById("sendBtn").disabled = false;
+  }
+}
+
+document.getElementById("sendBtn").onclick = sendMsg;
+document.getElementById("msgInput").addEventListener("keydown", e=>{
+  if(e.key==="Enter") sendMsg();
+});
+function sendMsg(){
+  const input = document.getElementById("msgInput");
+  const text = input.value.trim();
+  if(!text) return;
+  addBubble("user", text);
+  history.push({role:"user", content:text});
+  input.value="";
+  requestReply();
+}
+
+/* ============== API Key 弹窗 ============== */
+const apiModal = document.getElementById("apiModal");
+document.getElementById("apiBtn").onclick = ()=>{
+  document.getElementById("apiKeyInput").value = apiKey;
+  apiModal.style.display="flex";
+};
+document.getElementById("apiCancel").onclick = ()=>{ apiModal.style.display="none"; };
+document.getElementById("apiSave").onclick = ()=>{
+  apiKey = document.getElementById("apiKeyInput").value.trim();
+  apiModal.style.display="none";
+  document.getElementById("apiBtn").textContent = apiKey ? "⚙ 已接入 DeepSeek" : "⚙ 接入 DeepSeek";
+};
+
+/* ============== 初始化 ============== */
+renderSelector();
+</script>
+</body>
+</html>
